@@ -20,7 +20,7 @@ Development loop:
 3. Inspect the service worker via the "service worker" link on the extension card;
    inspect the popup via right-click → Inspect on the open popup.
 
-Releasing = bump `"version"` in `manifest.json` by hand (currently 1.7.1).
+Releasing = bump `"version"` in `manifest.json` by hand (currently 1.7.2).
 
 Release pipeline (GitHub Actions):
 - `./scripts/build.sh` → `dist/usage-monitor-for-claude-v<version>.zip` (runtime files only;

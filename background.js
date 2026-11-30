@@ -1,7 +1,8 @@
 // =========================================================
-// Usage Monitor for Claude - Background Service Worker (v1.7.1)
+// Usage Monitor for Claude - Background Service Worker (v1.7.2)
 // =========================================================
 // Changes:
+//   - v1.7.2: Badge follows Weekly (All Models) by default; new "Badge shows" setting
 //   - v1.7.1: When `limits[]` is present show only what the usage page shows
 //             (weekly + per-model windows): drop codenamed internal fields
 //             such as `iguana_necktie`. A window whose reset time has passed
