@@ -13,7 +13,9 @@ const DEFAULTS = {
   criticalThreshold: 90,
   notifyOnThreshold: true,
   notifyOnIncident: true,
+  badgeSource: 'weekly_all',
 };
+const BADGE_SOURCES = ['weekly_all', 'session', 'highest'];
 
 async function load() {
   try {
@@ -24,6 +26,8 @@ async function load() {
     document.getElementById('criticalThreshold').value = merged.criticalThreshold;
     document.getElementById('notifyOnThreshold').checked = merged.notifyOnThreshold;
     document.getElementById('notifyOnIncident').checked = merged.notifyOnIncident;
+    document.getElementById('badgeSource').value =
+      BADGE_SOURCES.includes(merged.badgeSource) ? merged.badgeSource : DEFAULTS.badgeSource;
   } catch (_) { /* ignore */ }
 }
 
@@ -41,6 +45,8 @@ async function save() {
       criticalThreshold: Math.max(0, Math.min(100, readInt('criticalThreshold', DEFAULTS.criticalThreshold))),
       notifyOnThreshold: document.getElementById('notifyOnThreshold').checked,
       notifyOnIncident: document.getElementById('notifyOnIncident').checked,
+      badgeSource: BADGE_SOURCES.includes(document.getElementById('badgeSource').value)
+        ? document.getElementById('badgeSource').value : DEFAULTS.badgeSource,
     };
     await chrome.storage.sync.set(settings);
     try { await chrome.runtime.sendMessage({ type: 'settingsChanged' }); } catch (_) {}

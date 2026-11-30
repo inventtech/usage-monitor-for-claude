@@ -47,6 +47,7 @@ const DEFAULT_SETTINGS = {
   criticalThreshold: 90,
   notifyOnThreshold: true,
   notifyOnIncident: true,
+  badgeSource: 'weekly_all', // 'weekly_all' | 'session' | 'highest'
 };
 
 const ALL_ENDPOINTS = [
@@ -765,20 +766,44 @@ async function fetchStatus() {
 }
 
 // -------------------- Badge --------------------
-// Pick the 5-Hour Session window for badge display.
-// Falls back to the highest-percent window if no 5-hour window exists.
-function pickBadgeWindow(windows) {
-  if (!windows || !windows.length) return null;
-  // Prefer the 5-hour session — that's the limit users feel most acutely
-  const fiveHour = windows.find(w =>
-    /5[- ]?hour|five[_ ]?hour|current[_ ]?session|session/i.test(w.rawLabel || w.label)
-  );
-  if (fiveHour) return fiveHour;
-  // Fallback: highest-percent *limit* window. Unclassified "other" windows
-  // are unknown fields and must not drive the badge or notifications.
+// Pick the window that drives the badge (and threshold notifications).
+// `source` is the user's `badgeSource` setting:
+//   'weekly_all' (default) — Weekly (All Models); model-scoped weekly limits
+//                such as "Weekly (Fable)" never drive the badge
+//   'session'   — the 5-hour session window
+//   'highest'   — the highest-percent limit window
+// If the chosen window is missing, fall back to the other named one, then to
+// the highest-percent limit window, so the badge always shows something.
+const WEEKLY_ALL_KEYS = new Set(['weekly_all', 'seven_day', 'sevenday', 'weekly', 'all_models']);
+
+function isWeeklyAllWindow(w) {
+  return WEEKLY_ALL_KEYS.has(normalizeKey(w.rawLabel || ''))
+    || /^weekly \(all models?\)$/i.test(w.label || '');
+}
+
+function isSessionWindow(w) {
+  return /5[- ]?hour|five[_ ]?hour|current[_ ]?session|session/i.test(w.rawLabel || w.label);
+}
+
+function highestLimitWindow(windows) {
+  // Unclassified "other" windows are unknown fields and must not drive the
+  // badge or notifications.
   const limits = windows.filter(w => w.group && w.group !== 'other');
   const pool = limits.length ? limits : windows;
   return pool.reduce((a, b) => (a.percent >= b.percent ? a : b));
+}
+
+function pickBadgeWindow(windows, source) {
+  if (!windows || !windows.length) return null;
+  if (source === 'highest') return highestLimitWindow(windows);
+  const order = source === 'session'
+    ? [isSessionWindow, isWeeklyAllWindow]
+    : [isWeeklyAllWindow, isSessionWindow];
+  for (const match of order) {
+    const w = windows.find(match);
+    if (w) return w;
+  }
+  return highestLimitWindow(windows);
 }
 
 async function updateBadge(usage, status, settings) {
@@ -791,7 +816,7 @@ async function updateBadge(usage, status, settings) {
     bgColor = '#dc2626';
     title = `🔴 ${status.description}`;
   } else if (usage && usage.windows?.length) {
-    const badgeWindow = pickBadgeWindow(usage.windows);
+    const badgeWindow = pickBadgeWindow(usage.windows, settings.badgeSource);
     const pct = badgeWindow ? badgeWindow.percent : 0;
     text = pct >= 100 ? '100' : String(pct);
 
@@ -826,9 +851,9 @@ async function updateBadge(usage, status, settings) {
 // -------------------- Notifications --------------------
 async function maybeNotify(usage, status, prev, settings) {
   if (settings.notifyOnThreshold && usage && prev?.lastUsage) {
-    // Use the 5-hour session for threshold alerts (matches the badge)
-    const oldWindow = prev.lastUsage.windows ? pickBadgeWindow(prev.lastUsage.windows) : null;
-    const newWindow = pickBadgeWindow(usage.windows || []);
+    // Threshold alerts follow the same window as the badge
+    const oldWindow = prev.lastUsage.windows ? pickBadgeWindow(prev.lastUsage.windows, settings.badgeSource) : null;
+    const newWindow = pickBadgeWindow(usage.windows || [], settings.badgeSource);
     const oldPct = oldWindow ? oldWindow.percent : 0;
     const newPct = newWindow ? newWindow.percent : 0;
     const label = newWindow ? newWindow.label : 'Usage';
