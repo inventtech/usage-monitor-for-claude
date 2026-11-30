@@ -40,7 +40,7 @@
       color: var(--muted);
       margin-top: 3px;
     }
-    input[type="number"] {
+    input[type="number"], select {
       width: 90px;
       padding: 6px 8px;
       border: 1px solid var(--border);
@@ -49,6 +49,7 @@
       color: var(--fg);
       font-size: 13px;
     }
+    select { width: auto; }
     .checkbox-row {
       display: flex;
       align-items: center;
@@ -107,6 +108,16 @@
     <label for="refreshMinutes">Auto-refresh interval (minutes)</label>
     <input type="number" id="refreshMinutes" min="1" max="60" />
     <div class="hint">Minimum 1 minute. Default: 1 minute.</div>
+  </div>
+
+  <div class="field">
+    <label for="badgeSource">Badge shows</label>
+    <select id="badgeSource">
+      <option value="weekly_all">Weekly (All Models)</option>
+      <option value="session">5-Hour Session</option>
+      <option value="highest">Highest limit (incl. model-specific)</option>
+    </select>
+    <div class="hint">Also used for threshold notifications. Falls back to another limit if this one is missing. All limits stay visible in the popup.</div>
   </div>
 
   <div class="field">

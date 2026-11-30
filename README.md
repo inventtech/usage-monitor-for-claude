@@ -45,6 +45,11 @@ badge) and **Anthropic service status**, all in one place.
 | 🔴 red + `!` | Major outage on Anthropic services |
 | ⚫ gray + `?` | Could not fetch data — log in or open the usage page |
 
+The number is **Weekly (All Models)** by default. Change it under Settings →
+*Badge shows* (5-Hour Session, or the highest limit including model-specific
+ones such as Weekly (Fable)). If the chosen limit is missing, the badge falls
+back to another one. Threshold notifications follow the same limit.
+
 ## ⚙️ Settings
 
 - Auto-refresh interval (1–60 minutes, default **1 minute**)

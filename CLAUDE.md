@@ -10,7 +10,8 @@ it relies on claude.ai's *internal, undocumented* usage API.
 
 ## Commands
 
-There is **no build step, lint, test, or package manager** — files are shipped as-is (`scripts/build.sh` only zips them).
+There is **no build step, lint, or package manager** — files are shipped as-is (`scripts/build.sh` only zips them).
+Tests: `node --test tests/` (Node built-in runner; loads `background.js` in a `vm` sandbox with a stub `chrome`; not packaged).
 
 Development loop:
 1. `chrome://extensions` → Developer mode → **Load unpacked** → select repo root
@@ -19,7 +20,7 @@ Development loop:
 3. Inspect the service worker via the "service worker" link on the extension card;
    inspect the popup via right-click → Inspect on the open popup.
 
-Releasing = bump `"version"` in `manifest.json` by hand (currently 1.7.1).
+Releasing = bump `"version"` in `manifest.json` by hand (currently 1.7.2).
 
 Release pipeline (GitHub Actions):
 - `./scripts/build.sh` → `dist/usage-monitor-for-claude-v<version>.zip` (runtime files only;
@@ -77,6 +78,11 @@ Two deliberate exceptions to the schema-agnostic walk (both since v1.7.0):
 When any response carries `limits[]`, walker windows that classify as `other` (codenamed
 internal keys such as `iguana_necktie`, which the usage page never renders) are dropped.
 A window whose `resets_at` is already in the past is reported as 0% (it has reset).
+
+The badge and threshold notifications use `pickBadgeWindow(windows, settings.badgeSource)`:
+`weekly_all` (default, Weekly (All Models)) / `session` / `highest`, falling back to the
+other named window, then the highest non-`other` limit. Model-scoped weekly limits only
+drive the badge under `highest`.
 
 An idle window under a known plan/weekly key (`KNOWN_WINDOW_KEYS`, e.g. `five_hour` at
 `{ utilization: 0, resets_at: null }`) is kept as a real 0%, so the badge always has the
